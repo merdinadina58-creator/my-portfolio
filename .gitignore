@@ -31,8 +31,10 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (NEVER commit - contains secrets)
-.env*
 .env
+.env.local
+.env.production
+.env.production.local
 
 # vercel
 .vercel
