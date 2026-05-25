@@ -14,24 +14,22 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Z.ai Code Scaffold - AI-Powered Development",
-  description: "Modern Next.js scaffold optimized for AI-powered development with Z.ai. Built with TypeScript, Tailwind CSS, and shadcn/ui.",
-  keywords: ["Z.ai", "Next.js", "TypeScript", "Tailwind CSS", "shadcn/ui", "AI development", "React"],
-  authors: [{ name: "Z.ai Team" }],
+  title: "Alex Developer - Full-Stack Developer & Creator",
+  description: "Personal portfolio of Alex Developer - Full-Stack Developer specializing in building modern web and mobile applications with React, Next.js, and TypeScript.",
+  keywords: ["portfolio", "developer", "full-stack", "React", "Next.js", "TypeScript", "web development"],
+  authors: [{ name: "Alex Developer" }],
   icons: {
-    icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
+    icon: "/logo.svg",
   },
   openGraph: {
-    title: "Z.ai Code Scaffold",
-    description: "AI-powered development with modern React stack",
-    url: "https://chat.z.ai",
-    siteName: "Z.ai",
+    title: "Alex Developer - Full-Stack Developer & Creator",
+    description: "Building digital experiences that make a difference",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Z.ai Code Scaffold",
-    description: "AI-powered development with modern React stack",
+    title: "Alex Developer - Full-Stack Developer & Creator",
+    description: "Building digital experiences that make a difference",
   },
 };
 
