@@ -1,9 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -13,20 +10,49 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
+model PersonalInfo {
   id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
+  name      String   @default("Alex Developer")
+  title     String   @default("Full-Stack Developer & Creator")
+  tagline   String   @default("Building digital experiences that make a difference")
+  bio       String   @default("Saya adalah seorang developer yang passionate dalam membangun aplikasi web dan mobile.")
+  email     String   @default("hello@alexdev.com")
+  location  String   @default("Jakarta, Indonesia")
+  avatarUrl String   @default("/avatar.png")
+  heroBgUrl String   @default("/hero-bg.png")
+  github    String   @default("https://github.com/alexdev")
+  linkedin  String   @default("https://linkedin.com/in/alexdev")
+  twitter   String   @default("https://twitter.com/alexdev")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
-model Post {
-  id        String   @id @default(cuid())
-  title     String
-  content   String?
-  published Boolean  @default(false)
-  authorId  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model Project {
+  id              String   @id @default(cuid())
+  title           String
+  description     String
+  longDescription String   @default("")
+  techStack       String   @default("") // comma-separated
+  imageUrl        String   @default("")
+  liveUrl         String   @default("")
+  githubUrl       String   @default("")
+  featured        Boolean  @default(false)
+  order           Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Skill {
+  id       String @id @default(cuid())
+  name     String
+  icon     String @default("📘")
+  category String @default("frontend") // frontend, backend, tools, other
+  order    Int    @default(0)
+}
+
+model Stat {
+  id    String @id @default(cuid())
+  label String
+  value String
+  order Int    @default(0)
 }

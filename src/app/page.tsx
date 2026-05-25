@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, useInView, AnimatePresence } from 'framer-motion'
 import {
   ArrowDown,
@@ -20,6 +20,8 @@ import {
   Globe,
   Zap,
   Star,
+  Settings,
+  RefreshCw,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -27,7 +29,54 @@ import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { personalInfo, projects, skills, stats, navLinks } from '@/lib/portfolio-data'
+import { AdminPanel } from '@/components/admin/admin-panel'
+import { personalInfo as defaultPersonalInfo, projects as defaultProjects, skills as defaultSkills, stats as defaultStats, navLinks } from '@/lib/portfolio-data'
+
+// ==========================================
+// Types for database data
+// ==========================================
+interface DbPersonalInfo {
+  id?: string
+  name: string
+  title: string
+  tagline: string
+  bio: string
+  email: string
+  location: string
+  avatarUrl: string
+  heroBgUrl: string
+  github: string
+  linkedin: string
+  twitter: string
+}
+
+interface DbProject {
+  id?: string
+  title: string
+  description: string
+  longDescription: string
+  techStack: string
+  imageUrl: string
+  liveUrl: string
+  githubUrl: string
+  featured: boolean
+  order: number
+}
+
+interface DbSkill {
+  id?: string
+  name: string
+  icon: string
+  category: string
+  order: number
+}
+
+interface DbStat {
+  id?: string
+  label: string
+  value: string
+  order: number
+}
 
 // ==========================================
 // Animation Variants
@@ -83,7 +132,6 @@ function Navigation() {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20)
 
-      // Determine active section
       const sections = navLinks.map((link) => link.href.replace('#', ''))
       for (let i = sections.length - 1; i >= 0; i--) {
         const element = document.getElementById(sections[i])
@@ -119,7 +167,6 @@ function Navigation() {
     >
       <nav className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Logo */}
           <a
             href="#hero"
             onClick={(e) => {
@@ -128,10 +175,9 @@ function Navigation() {
             }}
             className="text-lg font-bold tracking-tight hover:text-primary transition-colors"
           >
-            &lt;{personalInfo.name.split(' ')[0]} /&gt;
+            &lt;{defaultPersonalInfo.name.split(' ')[0]} /&gt;
           </a>
 
-          {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => (
               <a
@@ -152,7 +198,6 @@ function Navigation() {
             ))}
           </div>
 
-          {/* Mobile Menu Toggle */}
           <button
             className="md:hidden p-2 rounded-md hover:bg-accent transition-colors"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -162,7 +207,6 @@ function Navigation() {
           </button>
         </div>
 
-        {/* Mobile Menu */}
         <AnimatePresence>
           {isMobileMenuOpen && (
             <motion.div
@@ -202,19 +246,17 @@ function Navigation() {
 // ==========================================
 // Hero Section
 // ==========================================
-function HeroSection() {
+function HeroSection({ info }: { info: DbPersonalInfo }) {
   return (
     <section id="hero" className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      {/* Background */}
       <div className="absolute inset-0 z-0">
         <div
           className="absolute inset-0 bg-cover bg-center opacity-20"
-          style={{ backgroundImage: `url(${personalInfo.heroBgUrl})` }}
+          style={{ backgroundImage: `url(${info.heroBgUrl || '/hero-bg.png'})` }}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-background via-background/90 to-background" />
       </div>
 
-      {/* Floating decorations */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <motion.div
           className="absolute top-1/4 left-10 w-20 h-20 rounded-full bg-primary/5 blur-xl"
@@ -233,16 +275,14 @@ function HeroSection() {
         />
       </div>
 
-      {/* Content */}
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 text-center">
         <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
-          {/* Avatar */}
           <motion.div variants={scaleIn} className="mb-8 flex justify-center">
             <div className="relative">
               <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border-4 border-primary/20 shadow-2xl">
                 <img
-                  src={personalInfo.avatarUrl}
-                  alt={personalInfo.name}
+                  src={info.avatarUrl || '/avatar.png'}
+                  alt={info.name}
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -256,7 +296,6 @@ function HeroSection() {
             </div>
           </motion.div>
 
-          {/* Greeting */}
           <motion.div variants={fadeInUp} className="mb-4">
             <Badge variant="secondary" className="px-4 py-1.5 text-sm font-medium gap-2">
               <Sparkles className="h-3.5 w-3.5" />
@@ -264,28 +303,24 @@ function HeroSection() {
             </Badge>
           </motion.div>
 
-          {/* Name */}
           <motion.h1
             variants={fadeInUp}
             className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-4"
           >
             Halo, Saya{' '}
             <span className="bg-gradient-to-r from-orange-500 via-rose-500 to-teal-500 bg-clip-text text-transparent">
-              {personalInfo.name}
+              {info.name}
             </span>
           </motion.h1>
 
-          {/* Title */}
           <motion.p variants={fadeInUp} className="text-xl sm:text-2xl text-muted-foreground mb-3 font-medium">
-            {personalInfo.title}
+            {info.title}
           </motion.p>
 
-          {/* Tagline */}
           <motion.p variants={fadeInUp} className="text-base sm:text-lg text-muted-foreground/80 mb-8 max-w-2xl mx-auto">
-            {personalInfo.tagline}
+            {info.tagline}
           </motion.p>
 
-          {/* CTA Buttons */}
           <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Button
               size="lg"
@@ -306,12 +341,11 @@ function HeroSection() {
             </Button>
           </motion.div>
 
-          {/* Social Links */}
           <motion.div variants={fadeInUp} className="flex gap-4 justify-center mt-8">
             {[
-              { icon: Github, href: personalInfo.socials.github, label: 'GitHub' },
-              { icon: Linkedin, href: personalInfo.socials.linkedin, label: 'LinkedIn' },
-              { icon: Twitter, href: personalInfo.socials.twitter, label: 'Twitter' },
+              { icon: Github, href: info.github, label: 'GitHub' },
+              { icon: Linkedin, href: info.linkedin, label: 'LinkedIn' },
+              { icon: Twitter, href: info.twitter, label: 'Twitter' },
             ].map((social) => (
               <a
                 key={social.label}
@@ -327,7 +361,6 @@ function HeroSection() {
           </motion.div>
         </motion.div>
 
-        {/* Scroll Indicator */}
         <motion.div
           className="absolute bottom-8 left-1/2 -translate-x-1/2"
           animate={{ y: [0, 8, 0] }}
@@ -349,46 +382,44 @@ function HeroSection() {
 // ==========================================
 // About Section
 // ==========================================
-function AboutSection() {
+function AboutSection({ info, statsData }: { info: DbPersonalInfo; statsData: DbStat[] }) {
+  const displayStats = statsData.length > 0
+    ? statsData
+    : defaultStats.map((s, i) => ({ label: s.label, value: s.value, order: i }))
+
   return (
     <AnimatedSection id="about" className="py-20 sm:py-28">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
         <motion.div variants={fadeInUp} className="text-center mb-16">
           <Badge variant="outline" className="mb-4 gap-2">
             <Star className="h-3 w-3" />
             Tentang Saya
           </Badge>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-            Kenali Saya Lebih Dekat
-          </h2>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Kenali Saya Lebih Dekat</h2>
         </motion.div>
 
         <div className="grid md:grid-cols-2 gap-12 items-center">
-          {/* Image Side */}
           <motion.div variants={scaleIn} className="relative">
             <div className="relative rounded-2xl overflow-hidden shadow-2xl">
               <img
-                src={personalInfo.avatarUrl}
-                alt={personalInfo.name}
+                src={info.avatarUrl || '/avatar.png'}
+                alt={info.name}
                 className="w-full aspect-square object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
               <div className="absolute bottom-4 left-4 right-4">
                 <div className="flex items-center gap-2 text-white">
                   <MapPin className="h-4 w-4" />
-                  <span className="text-sm font-medium">{personalInfo.location}</span>
+                  <span className="text-sm font-medium">{info.location}</span>
                 </div>
               </div>
             </div>
-            {/* Decorative element */}
             <div className="absolute -z-10 -bottom-4 -right-4 w-full h-full rounded-2xl border-2 border-primary/20" />
           </motion.div>
 
-          {/* Text Side */}
           <div className="space-y-6">
             <motion.p variants={fadeInUp} className="text-lg text-muted-foreground leading-relaxed">
-              {personalInfo.bio}
+              {info.bio}
             </motion.p>
 
             <motion.p variants={fadeInUp} className="text-muted-foreground leading-relaxed">
@@ -396,9 +427,8 @@ function AboutSection() {
               selalu berfokus pada user experience dan kualitas kode yang bersih.
             </motion.p>
 
-            {/* Stats */}
             <motion.div variants={fadeInUp} className="grid grid-cols-2 gap-4 pt-4">
-              {stats.map((stat) => (
+              {displayStats.map((stat) => (
                 <div
                   key={stat.label}
                   className="text-center p-4 rounded-xl bg-accent/50 border"
@@ -430,38 +460,33 @@ function AboutSection() {
 // ==========================================
 // Projects Section
 // ==========================================
-function ProjectsSection() {
+function ProjectsSection({ projectsData }: { projectsData: DbProject[] }) {
   const [showAll, setShowAll] = useState(false)
-  const featuredProjects = projects.filter((p) => p.featured)
-  const displayedProjects = showAll ? projects : featuredProjects
+  const featuredProjects = projectsData.filter((p) => p.featured)
+  const displayedProjects = showAll ? projectsData : featuredProjects.length > 0 ? featuredProjects : projectsData
 
   return (
     <AnimatedSection id="projects" className="py-20 sm:py-28 bg-accent/30">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
         <motion.div variants={fadeInUp} className="text-center mb-16">
           <Badge variant="outline" className="mb-4 gap-2">
             <Globe className="h-3 w-3" />
             Portfolio
           </Badge>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">
-            Project yang Saya Buat
-          </h2>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">Project yang Saya Buat</h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
             Berikut adalah beberapa project yang telah saya kerjakan. Setiap project dibuat dengan fokus pada
             kualitas, performa, dan pengalaman pengguna yang optimal.
           </p>
         </motion.div>
 
-        {/* Project Cards */}
         <motion.div variants={staggerContainer} className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {displayedProjects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
+            <ProjectCard key={project.id || project.title} project={project} />
           ))}
         </motion.div>
 
-        {/* Show More/Less Button */}
-        {projects.length > featuredProjects.length && (
+        {projectsData.length > featuredProjects.length && featuredProjects.length > 0 && (
           <motion.div variants={fadeInUp} className="text-center mt-10">
             <Button
               variant="outline"
@@ -469,7 +494,7 @@ function ProjectsSection() {
               className="rounded-full gap-2"
               onClick={() => setShowAll(!showAll)}
             >
-              {showAll ? 'Tampilkan Lebih Sedikit' : `Lihat Semua Project (${projects.length})`}
+              {showAll ? 'Tampilkan Lebih Sedikit' : `Lihat Semua Project (${projectsData.length})`}
             </Button>
           </motion.div>
         )}
@@ -478,18 +503,18 @@ function ProjectsSection() {
   )
 }
 
-function ProjectCard({ project }: { project: (typeof projects)[0] }) {
+function ProjectCard({ project }: { project: DbProject }) {
+  const techStackArray = project.techStack ? project.techStack.split(',').map((t) => t.trim()) : []
+
   return (
     <motion.div variants={fadeInUp}>
       <Card className="group overflow-hidden h-full hover:shadow-lg transition-all duration-300 border-0 shadow-md hover:-translate-y-1">
-        {/* Project Image Placeholder */}
         <div className="relative h-48 bg-gradient-to-br from-orange-500/20 via-rose-500/20 to-teal-500/20 overflow-hidden">
           <div className="absolute inset-0 flex items-center justify-center">
             <span className="text-4xl font-bold text-foreground/10 group-hover:text-foreground/20 transition-colors">
               {project.title.charAt(0)}
             </span>
           </div>
-          {/* Featured badge */}
           {project.featured && (
             <div className="absolute top-3 right-3">
               <Badge className="gap-1 shadow-md">
@@ -498,7 +523,6 @@ function ProjectCard({ project }: { project: (typeof projects)[0] }) {
               </Badge>
             </div>
           )}
-          {/* Hover overlay */}
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
             <div className="flex gap-2">
               {project.liveUrl && (
@@ -531,11 +555,9 @@ function ProjectCard({ project }: { project: (typeof projects)[0] }) {
           <h3 className="text-lg font-semibold mb-2 group-hover:text-primary transition-colors">
             {project.title}
           </h3>
-          <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-            {project.description}
-          </p>
+          <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{project.description}</p>
           <div className="flex flex-wrap gap-1.5">
-            {project.techStack.map((tech) => (
+            {techStackArray.map((tech) => (
               <Badge key={tech} variant="secondary" className="text-xs font-normal">
                 {tech}
               </Badge>
@@ -550,34 +572,33 @@ function ProjectCard({ project }: { project: (typeof projects)[0] }) {
 // ==========================================
 // Skills Section
 // ==========================================
-function SkillsSection() {
+function SkillsSection({ skillsData }: { skillsData: DbSkill[] }) {
   const categories = [
-    { key: 'frontend' as const, label: 'Frontend', icon: '🎨' },
-    { key: 'backend' as const, label: 'Backend', icon: '⚙️' },
-    { key: 'tools' as const, label: 'Tools & Lainnya', icon: '🛠️' },
+    { key: 'frontend', label: 'Frontend', icon: '🎨' },
+    { key: 'backend', label: 'Backend', icon: '⚙️' },
+    { key: 'tools', label: 'Tools & Lainnya', icon: '🛠️' },
+    { key: 'other', label: 'Lainnya', icon: '📦' },
   ]
 
   return (
     <AnimatedSection id="skills" className="py-20 sm:py-28">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
         <motion.div variants={fadeInUp} className="text-center mb-16">
           <Badge variant="outline" className="mb-4 gap-2">
             <Zap className="h-3 w-3" />
             Keahlian
           </Badge>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">
-            Tech Stack yang Saya Kuasai
-          </h2>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">Tech Stack yang Saya Kuasai</h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
             Berikut adalah teknologi dan tools yang saya gunakan sehari-hari untuk membangun aplikasi.
           </p>
         </motion.div>
 
-        {/* Skill Categories */}
         <div className="space-y-12">
           {categories.map((category) => {
-            const categorySkills = skills.filter((s) => s.category === category.key)
+            const categorySkills = skillsData.filter((s) => s.category === category.key)
+            if (categorySkills.length === 0) return null
+
             return (
               <motion.div key={category.key} variants={fadeInUp}>
                 <h3 className="text-xl font-semibold mb-6 flex items-center gap-2">
@@ -586,7 +607,7 @@ function SkillsSection() {
                 </h3>
                 <motion.div variants={staggerContainer} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
                   {categorySkills.map((skill) => (
-                    <motion.div key={skill.name} variants={scaleIn}>
+                    <motion.div key={skill.id || skill.name} variants={scaleIn}>
                       <div className="flex flex-col items-center p-4 rounded-xl border bg-card hover:border-primary/30 hover:shadow-md transition-all duration-200 group cursor-default">
                         <span className="text-2xl mb-2 group-hover:scale-110 transition-transform">
                           {skill.icon}
@@ -608,7 +629,7 @@ function SkillsSection() {
 // ==========================================
 // Contact Section
 // ==========================================
-function ContactSection() {
+function ContactSection({ info }: { info: DbPersonalInfo }) {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle')
@@ -616,42 +637,34 @@ function ContactSection() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
-
-    // Simulate form submission
     await new Promise((resolve) => setTimeout(resolve, 1500))
     setSubmitStatus('success')
     setIsSubmitting(false)
     setFormData({ name: '', email: '', message: '' })
-
-    // Reset status after 3 seconds
     setTimeout(() => setSubmitStatus('idle'), 3000)
   }
 
   return (
     <AnimatedSection id="contact" className="py-20 sm:py-28 bg-accent/30">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
         <motion.div variants={fadeInUp} className="text-center mb-16">
           <Badge variant="outline" className="mb-4 gap-2">
             <Send className="h-3 w-3" />
             Kontak
           </Badge>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">
-            Mari Berkolaborasi
-          </h2>
+          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">Mari Berkolaborasi</h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
             Punya ide project menarik? Atau ingin berdiskusi tentang teknologi? Jangan ragu untuk menghubungi saya!
           </p>
         </motion.div>
 
         <div className="grid md:grid-cols-2 gap-12">
-          {/* Contact Info */}
           <motion.div variants={fadeInUp} className="space-y-8">
             <div>
               <h3 className="text-xl font-semibold mb-4">Informasi Kontak</h3>
               <div className="space-y-4">
                 <a
-                  href={`mailto:${personalInfo.email}`}
+                  href={`mailto:${info.email}`}
                   className="flex items-center gap-4 p-4 rounded-xl border bg-card hover:border-primary/30 hover:shadow-md transition-all group"
                 >
                   <div className="p-3 rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all">
@@ -659,7 +672,7 @@ function ContactSection() {
                   </div>
                   <div>
                     <div className="text-sm text-muted-foreground">Email</div>
-                    <div className="font-medium">{personalInfo.email}</div>
+                    <div className="font-medium">{info.email}</div>
                   </div>
                 </a>
 
@@ -669,20 +682,19 @@ function ContactSection() {
                   </div>
                   <div>
                     <div className="text-sm text-muted-foreground">Lokasi</div>
-                    <div className="font-medium">{personalInfo.location}</div>
+                    <div className="font-medium">{info.location}</div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Social Links */}
             <div>
               <h3 className="text-xl font-semibold mb-4">Ikuti Saya</h3>
               <div className="flex gap-3">
                 {[
-                  { icon: Github, href: personalInfo.socials.github, label: 'GitHub' },
-                  { icon: Linkedin, href: personalInfo.socials.linkedin, label: 'LinkedIn' },
-                  { icon: Twitter, href: personalInfo.socials.twitter, label: 'Twitter' },
+                  { icon: Github, href: info.github, label: 'GitHub' },
+                  { icon: Linkedin, href: info.linkedin, label: 'LinkedIn' },
+                  { icon: Twitter, href: info.twitter, label: 'Twitter' },
                 ].map((social) => (
                   <a
                     key={social.label}
@@ -699,14 +711,11 @@ function ContactSection() {
             </div>
           </motion.div>
 
-          {/* Contact Form */}
           <motion.div variants={fadeInUp}>
             <Card className="p-6 shadow-lg border-0">
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label htmlFor="name" className="text-sm font-medium mb-2 block">
-                    Nama
-                  </label>
+                  <label htmlFor="name" className="text-sm font-medium mb-2 block">Nama</label>
                   <Input
                     id="name"
                     placeholder="Nama Anda"
@@ -717,9 +726,7 @@ function ContactSection() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="email" className="text-sm font-medium mb-2 block">
-                    Email
-                  </label>
+                  <label htmlFor="email" className="text-sm font-medium mb-2 block">Email</label>
                   <Input
                     id="email"
                     type="email"
@@ -731,9 +738,7 @@ function ContactSection() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="message" className="text-sm font-medium mb-2 block">
-                    Pesan
-                  </label>
+                  <label htmlFor="message" className="text-sm font-medium mb-2 block">Pesan</label>
                   <Textarea
                     id="message"
                     placeholder="Tulis pesan Anda di sini..."
@@ -744,12 +749,7 @@ function ContactSection() {
                     className="rounded-xl resize-none"
                   />
                 </div>
-                <Button
-                  type="submit"
-                  className="w-full rounded-xl gap-2"
-                  size="lg"
-                  disabled={isSubmitting}
-                >
+                <Button type="submit" className="w-full rounded-xl gap-2" size="lg" disabled={isSubmitting}>
                   {isSubmitting ? (
                     <>
                       <motion.div
@@ -767,7 +767,6 @@ function ContactSection() {
                   )}
                 </Button>
 
-                {/* Success/Error Messages */}
                 <AnimatePresence>
                   {submitStatus === 'success' && (
                     <motion.div
@@ -777,16 +776,6 @@ function ContactSection() {
                       className="text-center text-sm text-emerald-600 dark:text-emerald-400 font-medium"
                     >
                       Pesan berhasil dikirim! Saya akan segera membalas. ✨
-                    </motion.div>
-                  )}
-                  {submitStatus === 'error' && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="text-center text-sm text-destructive font-medium"
-                    >
-                      Gagal mengirim pesan. Silakan coba lagi.
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -802,34 +791,29 @@ function ContactSection() {
 // ==========================================
 // Footer
 // ==========================================
-function Footer() {
+function Footer({ info }: { info: DbPersonalInfo }) {
   const currentYear = new Date().getFullYear()
 
   return (
     <footer className="border-t bg-background">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          {/* Logo & Copyright */}
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className="font-mono font-bold text-foreground">
-              &lt;{personalInfo.name.split(' ')[0]} /&gt;
+              &lt;{info.name.split(' ')[0]} /&gt;
             </span>
             <span>© {currentYear}</span>
           </div>
-
-          {/* Made with */}
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
             Dibuat dengan
             <Heart className="h-3.5 w-3.5 text-rose-500 fill-rose-500" />
             menggunakan Next.js & Tailwind CSS
           </div>
-
-          {/* Social Links */}
           <div className="flex gap-3">
             {[
-              { icon: Github, href: personalInfo.socials.github, label: 'GitHub' },
-              { icon: Linkedin, href: personalInfo.socials.linkedin, label: 'LinkedIn' },
-              { icon: Twitter, href: personalInfo.socials.twitter, label: 'Twitter' },
+              { icon: Github, href: info.github, label: 'GitHub' },
+              { icon: Linkedin, href: info.linkedin, label: 'LinkedIn' },
+              { icon: Twitter, href: info.twitter, label: 'Twitter' },
             ].map((social) => (
               <a
                 key={social.label}
@@ -883,19 +867,78 @@ function ScrollToTop() {
 // Main Page
 // ==========================================
 export default function Home() {
+  const [adminOpen, setAdminOpen] = useState(false)
+  const [personalInfoData, setPersonalInfoData] = useState<DbPersonalInfo>(defaultPersonalInfo)
+  const [projectsData, setProjectsData] = useState<DbProject[]>(defaultProjects.map((p, i) => ({
+    ...p,
+    techStack: p.techStack.join(','),
+    longDescription: p.longDescription || '',
+    imageUrl: p.imageUrl || '',
+    liveUrl: p.liveUrl || '',
+    githubUrl: p.githubUrl || '',
+    order: i,
+  })))
+  const [skillsData, setSkillsData] = useState<DbSkill[]>(defaultSkills)
+  const [statsData, setStatsData] = useState<DbStat[]>(defaultStats.map((s, i) => ({ ...s, order: i })))
+  const [loading, setLoading] = useState(true)
+
+  const fetchPortfolioData = useCallback(async () => {
+    try {
+      const res = await fetch('/api/portfolio')
+      if (!res.ok) throw new Error('Failed to fetch')
+      const data = await res.json()
+
+      if (data.personalInfo) setPersonalInfoData(data.personalInfo)
+      if (data.projects && data.projects.length > 0) setProjectsData(data.projects)
+      if (data.skills && data.skills.length > 0) setSkillsData(data.skills)
+      if (data.stats && data.stats.length > 0) setStatsData(data.stats)
+    } catch (error) {
+      console.error('Failed to load portfolio data from DB, using defaults:', error)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchPortfolioData()
+  }, [fetchPortfolioData])
+
+  const handleDataChanged = () => {
+    fetchPortfolioData()
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navigation />
       <main className="flex-1">
-        <HeroSection />
+        <HeroSection info={personalInfoData} />
         <Separator className="max-w-6xl mx-auto" />
-        <AboutSection />
-        <ProjectsSection />
-        <SkillsSection />
-        <ContactSection />
+        <AboutSection info={personalInfoData} statsData={statsData} />
+        <ProjectsSection projectsData={projectsData} />
+        <SkillsSection skillsData={skillsData} />
+        <ContactSection info={personalInfoData} />
       </main>
-      <Footer />
+      <Footer info={personalInfoData} />
       <ScrollToTop />
+
+      {/* Admin Panel Floating Button */}
+      <motion.button
+        initial={{ opacity: 0, scale: 0 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay: 1, duration: 0.3 }}
+        onClick={() => setAdminOpen(true)}
+        className="fixed bottom-6 left-6 p-3 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl transition-all z-50 group"
+        aria-label="Open admin panel"
+      >
+        <Settings className="h-5 w-5 group-hover:rotate-90 transition-transform duration-300" />
+      </motion.button>
+
+      {/* Admin Panel */}
+      <AdminPanel
+        open={adminOpen}
+        onOpenChange={setAdminOpen}
+        onDataChanged={handleDataChanged}
+      />
     </div>
   )
 }

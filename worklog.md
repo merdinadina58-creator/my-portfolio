@@ -27,3 +27,35 @@ Stage Summary:
 - Responsive design with mobile-first approach
 - Framer Motion animations throughout
 - Ready for deployment to Vercel
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Add admin panel with full content management (database-backed)
+
+Work Log:
+- Designed Prisma schema with 4 models: PersonalInfo, Project, Skill, Stat
+- Pushed schema to SQLite database (bun run db:push)
+- Created API routes for CRUD operations:
+  - /api/portfolio (GET all data)
+  - /api/portfolio/personal (GET, PUT)
+  - /api/portfolio/projects (GET, POST, PUT) + /api/portfolio/projects/[id] (DELETE)
+  - /api/portfolio/skills (GET, POST, PUT, DELETE)
+  - /api/portfolio/stats (GET, POST, PUT, DELETE)
+- Created seed script (prisma/seed.ts) and seeded database with default data
+- Built AdminPanel component (src/components/admin/admin-panel.tsx) with:
+  - Sheet (slide-out panel from right)
+  - 4 tabs: Profil, Project, Skills, Stats
+  - Full CRUD forms for each section
+  - Save/delete with loading states
+- Refactored main page to read from database with fallback to hardcoded data
+- Added floating admin button (gear icon) at bottom-left
+- Fixed lint errors (react-hooks/set-state-in-effect) by using .then() chains
+- All lint checks pass, dev server working, API queries confirmed
+
+Stage Summary:
+- Full admin panel allowing content editing from the website UI
+- All portfolio data now stored in SQLite database
+- Admin accessible via gear icon (bottom-left corner)
+- Changes save to DB and instantly reflect on the website
+- No need to edit code files to change content
