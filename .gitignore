@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (NEVER commit - contains secrets)
 .env*
+.env
 
 # vercel
 .vercel
@@ -50,5 +51,23 @@ test
 prompt
 
 server.log
+
+# Database (will be re-seeded on deployment)
+/db/
+*.db
+*.db-journal
+
 # Skills directory
 /skills/
+
+# Download directory
+/download/
+
+# Mini services
+/mini-services/
+
+# Examples
+/examples/
+
+# Worklog
+worklog.md
