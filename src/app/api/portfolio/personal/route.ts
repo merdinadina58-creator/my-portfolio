@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireAuth } from '@/lib/auth-helpers'
 
 // GET /api/portfolio/personal — Get personal info
 export async function GET() {
@@ -12,8 +13,11 @@ export async function GET() {
   }
 }
 
-// PUT /api/portfolio/personal — Update personal info (upsert)
+// PUT /api/portfolio/personal — Update personal info (upsert) — Requires Auth
 export async function PUT(request: Request) {
+  const authError = await requireAuth()
+  if (authError) return authError
+
   try {
     const body = await request.json()
 

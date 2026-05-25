@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireAuth } from '@/lib/auth-helpers'
 
 // GET /api/portfolio/projects
 export async function GET() {
@@ -12,8 +13,11 @@ export async function GET() {
   }
 }
 
-// POST /api/portfolio/projects — Create a new project
+// POST /api/portfolio/projects — Create a new project — Requires Auth
 export async function POST(request: Request) {
+  const authError = await requireAuth()
+  if (authError) return authError
+
   try {
     const body = await request.json()
     const maxOrder = await db.project.aggregate({ _max: { order: true } })
@@ -39,8 +43,11 @@ export async function POST(request: Request) {
   }
 }
 
-// PUT /api/portfolio/projects — Update a project (expects id in body)
+// PUT /api/portfolio/projects — Update a project (expects id in body) — Requires Auth
 export async function PUT(request: Request) {
+  const authError = await requireAuth()
+  if (authError) return authError
+
   try {
     const body = await request.json()
 

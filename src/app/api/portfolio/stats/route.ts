@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireAuth } from '@/lib/auth-helpers'
 
 // GET /api/portfolio/stats
 export async function GET() {
@@ -12,8 +13,11 @@ export async function GET() {
   }
 }
 
-// POST /api/portfolio/stats — Create a new stat
+// POST /api/portfolio/stats — Create a new stat — Requires Auth
 export async function POST(request: Request) {
+  const authError = await requireAuth()
+  if (authError) return authError
+
   try {
     const body = await request.json()
     const maxOrder = await db.stat.aggregate({ _max: { order: true } })
@@ -33,8 +37,11 @@ export async function POST(request: Request) {
   }
 }
 
-// PUT /api/portfolio/stats — Update a stat
+// PUT /api/portfolio/stats — Update a stat — Requires Auth
 export async function PUT(request: Request) {
+  const authError = await requireAuth()
+  if (authError) return authError
+
   try {
     const body = await request.json()
 
@@ -54,8 +61,11 @@ export async function PUT(request: Request) {
   }
 }
 
-// DELETE /api/portfolio/stats — Delete a stat
+// DELETE /api/portfolio/stats — Delete a stat — Requires Auth
 export async function DELETE(request: Request) {
+  const authError = await requireAuth()
+  if (authError) return authError
+
   try {
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')

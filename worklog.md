@@ -59,3 +59,40 @@ Stage Summary:
 - Admin accessible via gear icon (bottom-left corner)
 - Changes save to DB and instantly reflect on the website
 - No need to edit code files to change content
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Add login/authentication system for admin panel
+
+Work Log:
+- Added AdminUser model to Prisma schema (email, hashed password, name)
+- Pushed schema update to database
+- Installed bcryptjs for password hashing
+- Created NextAuth.js configuration (src/lib/auth.ts) with Credentials provider
+- Created NextAuth API route (src/app/api/auth/[...nextauth]/route.ts)
+- Created session check API route (src/app/api/auth/session-check/route.ts)
+- Created auth helper (src/lib/auth-helpers.ts) for requireAuth() check
+- Seeded default admin user (email: admin@portfolio.com, password: admin123)
+- Built LoginDialog component (src/components/admin/login-dialog.tsx) with:
+  - Email & password form
+  - Error handling
+  - Loading states
+- Built ChangePasswordDialog component (src/components/admin/change-password-dialog.tsx)
+- Created change password API route (src/app/api/portfolio/change-password/route.ts)
+- Added auth protection to all mutation API routes (requireAuth check)
+- Updated main page to integrate login flow:
+  - Shield icon → shows login dialog if not authenticated
+  - Green Settings icon → opens admin panel if authenticated
+  - Shows email badge, "Ubah Password" and "Logout" buttons when authenticated
+  - Admin Panel only rendered when authenticated
+- Added NEXTAUTH_SECRET and NEXTAUTH_URL to .env
+- All lint checks pass, dev server working
+
+Stage Summary:
+- Full authentication system with NextAuth.js v4
+- Login dialog protects admin panel access
+- Default credentials: admin@portfolio.com / admin123
+- Change password feature available after login
+- All mutation APIs protected with auth checks
+- Visual indicators: green icon = authenticated, shield icon = need to login

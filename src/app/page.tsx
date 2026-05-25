@@ -21,7 +21,9 @@ import {
   Zap,
   Star,
   Settings,
-  RefreshCw,
+  LogOut,
+  ShieldCheck,
+  KeyRound,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -30,6 +32,8 @@ import { Separator } from '@/components/ui/separator'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { AdminPanel } from '@/components/admin/admin-panel'
+import { LoginDialog } from '@/components/admin/login-dialog'
+import { ChangePasswordDialog } from '@/components/admin/change-password-dialog'
 import { personalInfo as defaultPersonalInfo, projects as defaultProjects, skills as defaultSkills, stats as defaultStats, navLinks } from '@/lib/portfolio-data'
 
 // ==========================================
@@ -868,6 +872,10 @@ function ScrollToTop() {
 // ==========================================
 export default function Home() {
   const [adminOpen, setAdminOpen] = useState(false)
+  const [loginOpen, setLoginOpen] = useState(false)
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [authUser, setAuthUser] = useState<{ email: string; name: string } | null>(null)
   const [personalInfoData, setPersonalInfoData] = useState<DbPersonalInfo>(defaultPersonalInfo)
   const [projectsData, setProjectsData] = useState<DbProject[]>(defaultProjects.map((p, i) => ({
     ...p,
@@ -881,6 +889,19 @@ export default function Home() {
   const [skillsData, setSkillsData] = useState<DbSkill[]>(defaultSkills)
   const [statsData, setStatsData] = useState<DbStat[]>(defaultStats.map((s, i) => ({ ...s, order: i })))
   const [loading, setLoading] = useState(true)
+
+  // Check auth status on mount
+  useEffect(() => {
+    fetch('/api/auth/session-check')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.authenticated) {
+          setIsAuthenticated(true)
+          setAuthUser(data.user)
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   const fetchPortfolioData = useCallback(async () => {
     try {
@@ -907,6 +928,36 @@ export default function Home() {
     fetchPortfolioData()
   }
 
+  const handleAdminClick = () => {
+    if (isAuthenticated) {
+      setAdminOpen(true)
+    } else {
+      setLoginOpen(true)
+    }
+  }
+
+  const handleLoginSuccess = () => {
+    setIsAuthenticated(true)
+    // Fetch user info
+    fetch('/api/auth/session-check')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.authenticated) setAuthUser(data.user)
+      })
+      .catch(() => {})
+    // Open admin panel after successful login
+    setAdminOpen(true)
+  }
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/callback/credentials', { method: 'POST', body: JSON.stringify({}) }).catch(() => {})
+    // Use NextAuth sign out
+    await fetch('/api/auth/signout', { method: 'POST' }).catch(() => {})
+    setIsAuthenticated(false)
+    setAuthUser(null)
+    setAdminOpen(false)
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navigation />
@@ -921,23 +972,77 @@ export default function Home() {
       <Footer info={personalInfoData} />
       <ScrollToTop />
 
-      {/* Admin Panel Floating Button */}
-      <motion.button
-        initial={{ opacity: 0, scale: 0 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 1, duration: 0.3 }}
-        onClick={() => setAdminOpen(true)}
-        className="fixed bottom-6 left-6 p-3 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl transition-all z-50 group"
-        aria-label="Open admin panel"
-      >
-        <Settings className="h-5 w-5 group-hover:rotate-90 transition-transform duration-300" />
-      </motion.button>
+      {/* Admin Button Group (bottom-left) */}
+      <div className="fixed bottom-6 left-6 z-50 flex flex-col gap-2 items-start">
+        {/* Main Admin Button */}
+        <motion.button
+          initial={{ opacity: 0, scale: 0 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 1, duration: 0.3 }}
+          onClick={handleAdminClick}
+          className={`p-3 rounded-full shadow-lg hover:shadow-xl transition-all group ${
+            isAuthenticated
+              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+              : 'bg-primary text-primary-foreground'
+          }`}
+          aria-label={isAuthenticated ? 'Open admin panel' : 'Login as admin'}
+        >
+          {isAuthenticated ? (
+            <Settings className="h-5 w-5 group-hover:rotate-90 transition-transform duration-300" />
+          ) : (
+            <ShieldCheck className="h-5 w-5" />
+          )}
+        </motion.button>
 
-      {/* Admin Panel */}
-      <AdminPanel
-        open={adminOpen}
-        onOpenChange={setAdminOpen}
-        onDataChanged={handleDataChanged}
+        {/* Authenticated User Actions */}
+        {isAuthenticated && (
+          <motion.div
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="flex flex-col gap-1.5"
+          >
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background border shadow-sm text-xs text-muted-foreground">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              {authUser?.email || 'Admin'}
+            </div>
+            <button
+              onClick={() => setChangePasswordOpen(true)}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background border shadow-sm text-xs text-muted-foreground hover:text-foreground hover:border-primary/30 transition-all"
+            >
+              <KeyRound className="h-3 w-3" />
+              Ubah Password
+            </button>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background border shadow-sm text-xs text-destructive hover:border-destructive/30 transition-all"
+            >
+              <LogOut className="h-3 w-3" />
+              Logout
+            </button>
+          </motion.div>
+        )}
+      </div>
+
+      {/* Login Dialog */}
+      <LoginDialog
+        open={loginOpen}
+        onOpenChange={setLoginOpen}
+        onLoginSuccess={handleLoginSuccess}
+      />
+
+      {/* Admin Panel (only accessible when authenticated) */}
+      {isAuthenticated && (
+        <AdminPanel
+          open={adminOpen}
+          onOpenChange={setAdminOpen}
+          onDataChanged={handleDataChanged}
+        />
+      )}
+
+      {/* Change Password Dialog */}
+      <ChangePasswordDialog
+        open={changePasswordOpen}
+        onOpenChange={setChangePasswordOpen}
       />
     </div>
   )

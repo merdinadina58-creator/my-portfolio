@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireAuth } from '@/lib/auth-helpers'
 
 // GET /api/portfolio/skills
 export async function GET() {
@@ -12,8 +13,11 @@ export async function GET() {
   }
 }
 
-// POST /api/portfolio/skills — Create a new skill
+// POST /api/portfolio/skills — Create a new skill — Requires Auth
 export async function POST(request: Request) {
+  const authError = await requireAuth()
+  if (authError) return authError
+
   try {
     const body = await request.json()
     const maxOrder = await db.skill.aggregate({ _max: { order: true } })
@@ -34,8 +38,11 @@ export async function POST(request: Request) {
   }
 }
 
-// PUT /api/portfolio/skills — Update a skill
+// PUT /api/portfolio/skills — Update a skill — Requires Auth
 export async function PUT(request: Request) {
+  const authError = await requireAuth()
+  if (authError) return authError
+
   try {
     const body = await request.json()
 
@@ -56,8 +63,11 @@ export async function PUT(request: Request) {
   }
 }
 
-// DELETE /api/portfolio/skills — Delete a skill
+// DELETE /api/portfolio/skills — Delete a skill — Requires Auth
 export async function DELETE(request: Request) {
+  const authError = await requireAuth()
+  if (authError) return authError
+
   try {
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
